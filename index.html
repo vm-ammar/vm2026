@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <html lang="sv">
-<head><meta charset="UTF-8"><title>VM-tips 2026 - Visningsläge (läs endast)</title>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-<style>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>VM-tips 2026 - Tipstävling</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Segoe UI', 'Roboto', sans-serif;
@@ -58,6 +61,8 @@
         .btn-export { background: #8b5cf6; color: white; }
         .btn-remove { background: #f97316; color: white; }
         .btn-remove:hover { background: #ea580c; }
+        .btn-refresh { background: #3b82f6; color: white; }
+        .btn-refresh:hover { background: #2563eb; }
         .player-bar {
             background: rgba(255,255,255,0.9);
             border-radius: 1rem;
@@ -214,95 +219,529 @@
             padding: 0.3rem 0;
             border-bottom: 1px solid #e2e8f0;
         }
+        .update-status {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 1rem;
+            background: #fef3c7;
+            color: #92400e;
+            margin-left: 10px;
+        }
+        .update-status.success {
+            background: #f0fdf4;
+            color: #059669;
+        }
+        .update-status.error {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+        .manual-result-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 1001;
+            display: none;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .manual-result-popup.active {
+            display: block;
+        }
+        .manual-result-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .manual-result-row:hover {
+            background: #f0fdf4;
+        }
+        .manual-result-row select {
+            padding: 0.3rem;
+            border-radius: 0.5rem;
+            border: 1px solid #ccc;
+        }
     </style>
 </head>
 <body>
-<div class="header" style="cursor:default;"><h1>🏆 VM-TIPS 2026 🏆</h1></div>
-<div class="container">
-<div class="player-bar">
-<span style="font-weight:bold;">👤 Välj spelare:</span>
-<select id="publicPlayerSelector"><option value="">-- Välj spelare --</option></select>
-<span id="selectedPlayerInfo" style="font-size:0.8rem; color:#666;"></span>
-<div class="live-indicator" style="margin-left:auto;"><span class="live-dot"></span><span>Live</span></div>
-</div>
-<div class="main-layout">
-<div class="left-sidebar">
-<div class="sidebar-card"><div class="sidebar-title">📋 Deltagare</div><div id="playersListSidebar"></div></div>
-<div class="sidebar-card"><div class="sidebar-title">🏆 Topp 5</div><div id="topPlayersList"></div></div>
-</div>
-<div class="content-area">
-<div class="total-goals-section"><div class="total-goals-value" id="totalGoalsValue">-</div><div style="font-size:0.8rem;">🎯 Totalt antal mål</div></div>
-<div class="matches-container" id="allMatchesContainer"></div>
-</div>
-</div>
-</div>
-<script>
-const EMBEDDED_DATA = {"players":{"Ammar Hammoud":{"tips":{"match_0":"x","match_1":"2","match_2":"2","match_3":"1","match_4":"2","match_5":"x","match_6":"2","match_7":"2","match_8":"1","match_9":"2","match_10":"1","match_11":"x","match_12":"1","match_13":"x","match_14":"1","match_15":"1","match_16":"1","match_17":"2","match_18":"1","match_19":"2","match_20":"1","match_21":"x","match_22":"1","match_23":"2","match_24":"2","match_25":"x","match_26":"x","match_27":"1","match_28":"1","match_29":"2","match_30":"1","match_31":"1","match_32":"x","match_33":"1","match_34":"x","match_35":"2","match_36":"1","match_37":"x","match_38":"1","match_39":"2","match_40":"1","match_41":"1","match_42":"2","match_43":"2","match_44":"1","match_45":"1","match_46":"2","match_47":"x","match_48":"x","match_49":"x","match_50":"1","match_51":"2","match_52":"1","match_53":"x","match_54":"x","match_55":"2","match_56":"x","match_57":"1","match_58":"2","match_59":"2","match_60":"2","match_61":"1","match_62":"x","match_63":"2","match_64":"2","match_65":"2","match_66":"2","match_67":"1","match_68":"1","match_69":"2","match_70":"1","match_71":"2"},"totalGoals":200},"Mattias Svensson":{"tips":{"match_0":"1","match_1":"2","match_2":"1","match_3":"1","match_4":"2","match_5":"x","match_6":"2","match_7":"1","match_8":"1","match_9":"x","match_10":"x","match_11":"1","match_12":"1","match_13":"2","match_14":"2","match_15":"x","match_16":"1","match_17":"2","match_18":"1","match_19":"1","match_20":"1","match_21":"x","match_22":"x","match_23":"2","match_24":"x","match_25":"x","match_26":"1","match_27":"1","match_28":"1","match_29":"2","match_30":"1","match_31":"1","match_32":"x","match_33":"1","match_34":"1","match_35":"2","match_36":"1","match_37":"1","match_38":"1","match_39":"2","match_40":"x","match_41":"1","match_42":"x","match_43":"2","match_44":"1","match_45":"1","match_46":"2","match_47":"1","match_48":"x","match_49":"1","match_50":"1","match_51":"2","match_52":"2","match_53":"x","match_54":"2","match_55":"x","match_56":"2","match_57":"2","match_58":"x","match_59":"1","match_60":"x","match_61":"1","match_62":"2","match_63":"2","match_64":"2","match_65":"1","match_66":"2","match_67":"x","match_68":"x","match_69":"x","match_70":"2","match_71":"2"},"totalGoals":191},"Henric Johansson":{"tips":{"match_0":"1","match_1":"2","match_2":"x","match_3":"x","match_4":"2","match_5":"1","match_6":"2","match_7":"2","match_8":"1","match_9":"1","match_10":"x","match_11":"1","match_12":"1","match_13":"1","match_14":"2","match_15":"1","match_16":"1","match_17":"2","match_18":"1","match_19":"x","match_20":"1","match_21":"1","match_22":"2","match_23":"2","match_24":"x","match_25":"1","match_26":"2","match_27":"x","match_28":"1","match_29":"x","match_30":"1","match_31":"2","match_32":"1","match_33":"1","match_34":"x","match_35":"x","match_36":"1","match_37":"1","match_38":"1","match_39":"2","match_40":"1","match_41":"x","match_42":"x","match_43":"2","match_44":"1","match_45":"1","match_46":"2","match_47":"1","match_48":"x","match_49":"x","match_50":"x","match_51":"2","match_52":"x","match_53":"2","match_54":"2","match_55":"x","match_56":"2","match_57":"x","match_58":"x","match_59":"1","match_60":"2","match_61":"1","match_62":"x","match_63":"2","match_64":"2","match_65":"1","match_66":"x","match_67":"1","match_68":"x","match_69":"x","match_70":"1","match_71":"2"},"totalGoals":165},"Mikael Bengtsson":{"tips":{"match_0":"1","match_1":"2","match_2":"1","match_3":"1","match_4":"2","match_5":"1","match_6":"x","match_7":"1","match_8":"1","match_9":"x","match_10":"2","match_11":"1","match_12":"1","match_13":"x","match_14":"2","match_15":"2","match_16":"1","match_17":"2","match_18":"1","match_19":"x","match_20":"1","match_21":"x","match_22":"2","match_23":"2","match_24":"2","match_25":"2","match_26":"1","match_27":"1","match_28":"1","match_29":"2","match_30":"1","match_31":"x","match_32":"2","match_33":"1","match_34":"x","match_35":"2","match_36":"1","match_37":"x","match_38":"1","match_39":"1","match_40":"1","match_41":"1","match_42":"2","match_43":"x","match_44":"1","match_45":"1","match_46":"2","match_47":"x","match_48":"2","match_49":"2","match_50":"x","match_51":"2","match_52":"2","match_53":"1","match_54":"x","match_55":"2","match_56":"2","match_57":"2","match_58":"2","match_59":"x","match_60":"x","match_61":"1","match_62":"2","match_63":"2","match_64":"2","match_65":"1","match_66":"2","match_67":"x","match_68":"x","match_69":"2","match_70":"2","match_71":"x"},"totalGoals":127},"Rickard Dahlberg":{"tips":{"match_0":"1","match_1":"x","match_2":"1","match_3":"1","match_4":"2","match_5":"1","match_6":"2","match_7":"x","match_8":"1","match_9":"1","match_10":"x","match_11":"x","match_12":"1","match_13":"2","match_14":"2","match_15":"x","match_16":"1","match_17":"2","match_18":"1","match_19":"1","match_20":"1","match_21":"x","match_22":"1","match_23":"2","match_24":"x","match_25":"2","match_26":"1","match_27":"1","match_28":"1","match_29":"2","match_30":"1","match_31":"1","match_32":"1","match_33":"1","match_34":"1","match_35":"2","match_36":"1","match_37":"1","match_38":"1","match_39":"2","match_40":"1","match_41":"1","match_42":"x","match_43":"2","match_44":"1","match_45":"1","match_46":"2","match_47":"2","match_48":"x","match_49":"x","match_50":"1","match_51":"x","match_52":"1","match_53":"x","match_54":"2","match_55":"x","match_56":"x","match_57":"2","match_58":"x","match_59":"1","match_60":"x","match_61":"1","match_62":"x","match_63":"2","match_64":"2","match_65":"1","match_66":"2","match_67":"1","match_68":"1","match_69":"2","match_70":"x","match_71":"2"},"totalGoals":193},"Niklas Hägg":{"tips":{"match_0":"1","match_1":"x","match_2":"1","match_3":"1","match_4":"2","match_5":"1","match_6":"2","match_7":"x","match_8":"1","match_9":"x","match_10":"2","match_11":"1","match_12":"1","match_13":"1","match_14":"2","match_15":"x","match_16":"1","match_17":"2","match_18":"1","match_19":"x","match_20":"1","match_21":"x","match_22":"x","match_23":"2","match_24":"x","match_25":"x","match_26":"x","match_27":"1","match_28":"1","match_29":"1","match_30":"1","match_31":"x","match_32":"x","match_33":"1","match_34":"1","match_35":"x","match_36":"1","match_37":"1","match_38":"1","match_39":"2","match_40":"1","match_41":"1","match_42":"2","match_43":"x","match_44":"1","match_45":"x","match_46":"2","match_47":"1","match_48":"x","match_49":"x","match_50":"x","match_51":"x","match_52":"2","match_53":"x","match_54":"x","match_55":"1","match_56":"1","match_57":"x","match_58":"2","match_59":"x","match_60":"1","match_61":"x","match_62":"1","match_63":"1","match_64":"x","match_65":"2","match_66":"2","match_67":"1","match_68":"2","match_69":"2","match_70":"x","match_71":"x"},"totalGoals":161},"Ulrika Johannesson":{"tips":{"match_0":"1","match_1":"1","match_2":"x","match_3":"x","match_4":"2","match_5":"x","match_6":"2","match_7":"1","match_8":"1","match_9":"1","match_10":"2","match_11":"x","match_12":"1","match_13":"1","match_14":"x","match_15":"1","match_16":"x","match_17":"x","match_18":"1","match_19":"2","match_20":"1","match_21":"2","match_22":"x","match_23":"2","match_24":"x","match_25":"2","match_26":"2","match_27":"x","match_28":"1","match_29":"2","match_30":"1","match_31":"1","match_32":"2","match_33":"1","match_34":"x","match_35":"2","match_36":"1","match_37":"x","match_38":"x","match_39":"2","match_40":"1","match_41":"1","match_42":"x","match_43":"2","match_44":"1","match_45":"2","match_46":"2","match_47":"x","match_48":"1","match_49":"1","match_50":"1","match_51":"2","match_52":"x","match_53":"2","match_54":"1","match_55":"2","match_56":"2","match_57":"x","match_58":"2","match_59":"1","match_60":"2","match_61":"x","match_62":"x","match_63":"2","match_64":"2","match_65":"x","match_66":"2","match_67":"1","match_68":"2","match_69":"2","match_70":"1","match_71":"2"},"totalGoals":142},"Jörgen Bloom":{"tips":{"match_0":"1","match_1":"x","match_2":"x","match_3":"1","match_4":"2","match_5":"1","match_6":"2","match_7":"x","match_8":"1","match_9":"1","match_10":"1","match_11":"x","match_12":"1","match_13":"1","match_14":"2","match_15":"x","match_16":"1","match_17":"2","match_18":"1","match_19":"1","match_20":"1","match_21":"x","match_22":"1","match_23":"2","match_24":"x","match_25":"x","match_26":"1","match_27":"1","match_28":"1","match_29":"1","match_30":"1","match_31":"1","match_32":"1","match_33":"1","match_34":"1","match_35":"x","match_36":"1","match_37":"1","match_38":"1","match_39":"2","match_40":"1","match_41":"1","match_42":"x","match_43":"2","match_44":"1","match_45":"1","match_46":"2","match_47":"1","match_48":"1","match_49":"1","match_50":"1","match_51":"2","match_52":"x","match_53":"x","match_54":"2","match_55":"2","match_56":"2","match_57":"x","match_58":"x","match_59":"1","match_60":"x","match_61":"1","match_62":"x","match_63":"2","match_64":"2","match_65":"1","match_66":"2","match_67":"1","match_68":"x","match_69":"2","match_70":"x","match_71":"2"},"totalGoals":173},"Wilhelm Kihlman":{"tips":{"match_0":"1","match_1":"1","match_2":"2","match_3":"1","match_4":"2","match_5":"1","match_6":"2","match_7":"2","match_8":"1","match_9":"1","match_10":"1","match_11":"1","match_12":"1","match_13":"1","match_14":"2","match_15":"1","match_16":"1","match_17":"2","match_18":"1","match_19":"1","match_20":"1","match_21":"2","match_22":"1","match_23":"2","match_24":"2","match_25":"2","match_26":"1","match_27":"1","match_28":"1","match_29":"2","match_30":"1","match_31":"1","match_32":"1","match_33":"1","match_34":"1","match_35":"2","match_36":"1","match_37":"1","match_38":"1","match_39":"2","match_40":"1","match_41":"1","match_42":"2","match_43":"2","match_44":"1","match_45":"1","match_46":"2","match_47":"1","match_48":"1","match_49":"2","match_50":"1","match_51":"2","match_52":"2","match_53":"1","match_54":"2","match_55":"2","match_56":"2","match_57":"2","match_58":"1","match_59":"1","match_60":"2","match_61":"1","match_62":"1","match_63":"2","match_64":"2","match_65":"1","match_66":"2","match_67":"1","match_68":"1","match_69":"2","match_70":"2","match_71":"2"},"totalGoals":206},"Linus Persson":{"tips":{"match_0":"1","match_1":"1","match_2":"2","match_3":"1","match_4":"2","match_5":"1","match_6":"2","match_7":"2","match_8":"1","match_9":"x","match_10":"2","match_11":"1","match_12":"1","match_13":"1","match_14":"2","match_15":"x","match_16":"1","match_17":"2","match_18":"1","match_19":"x","match_20":"1","match_21":"1","match_22":"1","match_23":"2","match_24":"1","match_25":"x","match_26":"2","match_27":"1","match_28":"x","match_29":"1","match_30":"1","match_31":"1","match_32":"1","match_33":"1","match_34":"1","match_35":"2","match_36":"1","match_37":"1","match_38":"1","match_39":"2","match_40":"1","match_41":"1","match_42":"1","match_43":"1","match_44":"1","match_45":"1","match_46":"1","match_47":"1","match_48":"1","match_49":"1","match_50":"1","match_51":"2","match_52":"1","match_53":"1","match_54":"1","match_55":"1","match_56":"1","match_57":"1","match_58":"1","match_59":"1","match_60":"1","match_61":"1","match_62":"1","match_63":"1","match_64":"1","match_65":"1","match_66":"2","match_67":"1","match_68":"x","match_69":"2","match_70":"2","match_71":"2"},"totalGoals":160},"Love Grahn":{"tips":{"match_0":"1","match_1":"2","match_2":"2","match_3":"x","match_4":"x","match_5":"1","match_6":"1","match_7":"2","match_8":"1","match_9":"1","match_10":"x","match_11":"1","match_12":"1","match_13":"x","match_14":"1","match_15":"2","match_16":"1","match_17":"2","match_18":"1","match_19":"x","match_20":"1","match_21":"1","match_22":"2","match_23":"2","match_24":"1","match_25":"1","match_26":"2","match_27":"1","match_28":"1","match_29":"x","match_30":"1","match_31":"2","match_32":"2","match_33":"1","match_34":"1","match_35":"1","match_36":"1","match_37":"1","match_38":"1","match_39":"2","match_40":"1","match_41":"1","match_42":"1","match_43":"1","match_44":"1","match_45":"1","match_46":"2","match_47":"x","match_48":"1","match_49":"1","match_50":"1","match_51":"2","match_52":"1","match_53":"1","match_54":"1","match_55":"2","match_56":"1","match_57":"2","match_58":"2","match_59":"1","match_60":"2","match_61":"1","match_62":"1","match_63":"2","match_64":"x","match_65":"1","match_66":"2","match_67":"1","match_68":"1","match_69":"2","match_70":"1","match_71":"1"},"totalGoals":247},"Eric Linder":{"tips":{"match_0":"1","match_1":"2","match_2":"2","match_3":"2","match_4":"1","match_5":"1","match_6":"2","match_7":"1","match_8":"1","match_9":"1","match_10":"2","match_11":"1","match_12":"1","match_13":"2","match_14":"1","match_15":"2","match_16":"2","match_17":"2","match_18":"1","match_19":"1","match_20":"2","match_21":"1","match_22":"1","match_23":"2","match_24":"2","match_25":"2","match_26":"1","match_27":"1","match_28":"2","match_29":"1","match_30":"1","match_31":"2","match_32":"2","match_33":"1","match_34":"2","match_35":"2","match_36":"1","match_37":"2","match_38":"1","match_39":"1","match_40":"1","match_41":"1","match_42":"1","match_43":"2","match_44":"2","match_45":"1","match_46":"2","match_47":"1","match_48":"1","match_49":"2","match_50":"2","match_51":"2","match_52":"1","match_53":"1","match_54":"2","match_55":"1","match_56":"1","match_57":"2","match_58":"2","match_59":"1","match_60":"1","match_61":"2","match_62":"1","match_63":"2","match_64":"2","match_65":"1","match_66":"1","match_67":"2","match_68":"1","match_69":"2","match_70":"2","match_71":"1"},"totalGoals":136},"Ola Elofsson":{"tips":{"match_0":"1","match_1":"x","match_2":"1","match_3":"1","match_4":"2","match_5":"1","match_6":"2","match_7":"2","match_8":"1","match_9":"1","match_10":"x","match_11":"x","match_12":"1","match_13":"1","match_14":"2","match_15":"1","match_16":"1","match_17":"2","match_18":"1","match_19":"1","match_20":"1","match_21":"1","match_22":"1","match_23":"2","match_24":"x","match_25":"2","match_26":"x","match_27":"1","match_28":"x","match_29":"x","match_30":"1","match_31":"2","match_32":"1","match_33":"1","match_34":"1","match_35":"2","match_36":"1","match_37":"1","match_38":"1","match_39":"x","match_40":"1","match_41":"1","match_42":"1","match_43":"2","match_44":"1","match_45":"1","match_46":"2","match_47":"1","match_48":"x","match_49":"x","match_50":"1","match_51":"2","match_52":"1","match_53":"x","match_54":"x","match_55":"2","match_56":"2","match_57":"x","match_58":"x","match_59":"1","match_60":"1","match_61":"1","match_62":"2","match_63":"2","match_64":"2","match_65":"1","match_66":"2","match_67":"1","match_68":"1","match_69":"2","match_70":"x","match_71":"2"},"totalGoals":181}},"locked":false,"results":{"0":null,"1":null,"2":null,"3":null,"4":null,"5":null,"6":null,"7":null,"8":null,"9":null,"10":null,"11":null,"12":null,"13":null,"14":null,"15":null,"16":null,"17":null,"18":null,"19":null,"20":null,"21":null,"22":null,"23":null,"24":null,"25":null,"26":null,"27":null,"28":null,"29":null,"30":null,"31":null,"32":null,"33":null,"34":null,"35":null,"36":null,"37":null,"38":null,"39":null,"40":null,"41":null,"42":null,"43":null,"44":null,"45":null,"46":null,"47":null,"48":null,"49":null,"50":null,"51":null,"52":null,"53":null,"54":null,"55":null,"56":null,"57":null,"58":null,"59":null,"60":null,"61":null,"62":null,"63":null,"64":null,"65":null,"66":null,"67":null,"68":null,"69":null,"70":null,"71":null}};
-let allPlayers = EMBEDDED_DATA.players || {};
-let actualResults = EMBEDDED_DATA.results || {};
-let isLocked = EMBEDDED_DATA.locked || false;
-let currentViewPlayer = null;
+    <div class="header" id="mainHeader">
+        <h1>🏆 VM-TIPS 2026 🏆</h1>
+    </div>
 
-const allMatches = [{"id":0,"matchNumber":1,"datum":"Torsdag 11 juni","time":"21:00","group":"A","lag1":"Mexico","lag2":"South Africa"},{"id":1,"matchNumber":2,"datum":"Fredag 12 juni","time":"04:00","group":"A","lag1":"South Korea","lag2":"Czech Republic"},{"id":2,"matchNumber":3,"datum":"Fredag 12 juni","time":"21:00","group":"B","lag1":"Canada","lag2":"Bosnia and Herzegovina"},{"id":3,"matchNumber":4,"datum":"Lördag 13 juni","time":"03:00","group":"D","lag1":"USA","lag2":"Paraguay"},{"id":4,"matchNumber":5,"datum":"Lördag 13 juni","time":"21:00","group":"B","lag1":"Qatar","lag2":"Switzerland"},{"id":5,"matchNumber":6,"datum":"Söndag 14 juni","time":"00:00","group":"C","lag1":"Brazil","lag2":"Morocco"},{"id":6,"matchNumber":7,"datum":"Söndag 14 juni","time":"03:00","group":"C","lag1":"Haiti","lag2":"Scotland"},{"id":7,"matchNumber":8,"datum":"Söndag 14 juni","time":"06:00","group":"D","lag1":"Australia","lag2":"Turkey"},{"id":8,"matchNumber":9,"datum":"Söndag 14 juni","time":"19:00","group":"E","lag1":"Germany","lag2":"Curacao"},{"id":9,"matchNumber":10,"datum":"Söndag 14 juni","time":"22:00","group":"F","lag1":"Netherlands","lag2":"Japan"},{"id":10,"matchNumber":11,"datum":"Måndag 15 juni","time":"01:00","group":"E","lag1":"Ivory Coast","lag2":"Ecuador"},{"id":11,"matchNumber":12,"datum":"Måndag 15 juni","time":"04:00","group":"F","lag1":"Sweden","lag2":"Tunisia"},{"id":12,"matchNumber":13,"datum":"Måndag 15 juni","time":"18:00","group":"H","lag1":"Spain","lag2":"Cape Verde"},{"id":13,"matchNumber":14,"datum":"Måndag 15 juni","time":"21:00","group":"G","lag1":"Belgium","lag2":"Egypt"},{"id":14,"matchNumber":15,"datum":"Tisdag 16 juni","time":"00:00","group":"H","lag1":"Saudi Arabia","lag2":"Uruguay"},{"id":15,"matchNumber":16,"datum":"Tisdag 16 juni","time":"03:00","group":"G","lag1":"Iran","lag2":"New Zealand"},{"id":16,"matchNumber":17,"datum":"Tisdag 16 juni","time":"21:00","group":"I","lag1":"France","lag2":"Senegal"},{"id":17,"matchNumber":18,"datum":"Onsdag 17 juni","time":"00:00","group":"I","lag1":"Iraq","lag2":"Norway"},{"id":18,"matchNumber":19,"datum":"Onsdag 17 juni","time":"03:00","group":"J","lag1":"Argentina","lag2":"Algeria"},{"id":19,"matchNumber":20,"datum":"Onsdag 17 juni","time":"06:00","group":"J","lag1":"Austria","lag2":"Jordan"},{"id":20,"matchNumber":21,"datum":"Onsdag 17 juni","time":"19:00","group":"K","lag1":"Portugal","lag2":"DR Congo"},{"id":21,"matchNumber":22,"datum":"Onsdag 17 juni","time":"22:00","group":"L","lag1":"England","lag2":"Croatia"},{"id":22,"matchNumber":23,"datum":"Torsdag 18 juni","time":"01:00","group":"L","lag1":"Ghana","lag2":"Panama"},{"id":23,"matchNumber":24,"datum":"Torsdag 18 juni","time":"04:00","group":"K","lag1":"Uzbekistan","lag2":"Colombia"},{"id":24,"matchNumber":25,"datum":"Torsdag 18 juni","time":"18:00","group":"A","lag1":"South Africa","lag2":"Czech Republic"},{"id":25,"matchNumber":26,"datum":"Torsdag 18 juni","time":"21:00","group":"B","lag1":"Bosnia and Herzegovina","lag2":"Switzerland"},{"id":26,"matchNumber":27,"datum":"Fredag 19 juni","time":"00:00","group":"B","lag1":"Canada","lag2":"Qatar"},{"id":27,"matchNumber":28,"datum":"Fredag 19 juni","time":"03:00","group":"A","lag1":"Mexico","lag2":"South Korea"},{"id":28,"matchNumber":29,"datum":"Fredag 19 juni","time":"20:00","group":"D","lag1":"USA","lag2":"Australia"},{"id":29,"matchNumber":30,"datum":"Lördag 20 juni","time":"00:00","group":"C","lag1":"Scotland","lag2":"Morocco"},{"id":30,"matchNumber":31,"datum":"Lördag 20 juni","time":"02:30","group":"C","lag1":"Brazil","lag2":"Haiti"},{"id":31,"matchNumber":32,"datum":"Lördag 20 juni","time":"05:00","group":"D","lag1":"Turkey","lag2":"Paraguay"},{"id":32,"matchNumber":33,"datum":"Lördag 20 juni","time":"19:00","group":"F","lag1":"Netherlands","lag2":"Sweden"},{"id":33,"matchNumber":34,"datum":"Lördag 20 juni","time":"22:00","group":"E","lag1":"Germany","lag2":"Ivory Coast"},{"id":34,"matchNumber":35,"datum":"Söndag 21 juni","time":"02:00","group":"E","lag1":"Ecuador","lag2":"Curacao"},{"id":35,"matchNumber":36,"datum":"Söndag 21 juni","time":"06:00","group":"F","lag1":"Tunisia","lag2":"Japan"},{"id":36,"matchNumber":37,"datum":"Söndag 21 juni","time":"18:00","group":"H","lag1":"Spain","lag2":"Saudi Arabia"},{"id":37,"matchNumber":38,"datum":"Söndag 21 juni","time":"21:00","group":"G","lag1":"Belgium","lag2":"Iran"},{"id":38,"matchNumber":39,"datum":"Måndag 22 juni","time":"00:00","group":"H","lag1":"Uruguay","lag2":"Cape Verde"},{"id":39,"matchNumber":40,"datum":"Måndag 22 juni","time":"03:00","group":"G","lag1":"New Zealand","lag2":"Egypt"},{"id":40,"matchNumber":41,"datum":"Måndag 22 juni","time":"19:00","group":"J","lag1":"Argentina","lag2":"Austria"},{"id":41,"matchNumber":42,"datum":"Måndag 22 juni","time":"23:00","group":"I","lag1":"France","lag2":"Iraq"},{"id":42,"matchNumber":43,"datum":"Tisdag 23 juni","time":"02:00","group":"I","lag1":"Norway","lag2":"Senegal"},{"id":43,"matchNumber":44,"datum":"Tisdag 23 juni","time":"05:00","group":"J","lag1":"Jordan","lag2":"Algeria"},{"id":44,"matchNumber":45,"datum":"Tisdag 23 juni","time":"19:00","group":"K","lag1":"Portugal","lag2":"Uzbekistan"},{"id":45,"matchNumber":46,"datum":"Tisdag 23 juni","time":"22:00","group":"L","lag1":"England","lag2":"Ghana"},{"id":46,"matchNumber":47,"datum":"Onsdag 24 juni","time":"01:00","group":"L","lag1":"Panama","lag2":"Croatia"},{"id":47,"matchNumber":48,"datum":"Onsdag 24 juni","time":"04:00","group":"K","lag1":"Colombia","lag2":"DR Congo"},{"id":48,"matchNumber":49,"datum":"Onsdag 24 juni","time":"21:00","group":"B","lag1":"Switzerland","lag2":"Canada"},{"id":49,"matchNumber":50,"datum":"Onsdag 24 juni","time":"21:00","group":"B","lag1":"Bosnia and Herzegovina","lag2":"Qatar"},{"id":50,"matchNumber":51,"datum":"Torsdag 25 juni","time":"00:00","group":"C","lag1":"Morocco","lag2":"Haiti"},{"id":51,"matchNumber":52,"datum":"Torsdag 25 juni","time":"00:00","group":"C","lag1":"Scotland","lag2":"Brazil"},{"id":52,"matchNumber":53,"datum":"Torsdag 25 juni","time":"03:00","group":"A","lag1":"South Africa","lag2":"South Korea"},{"id":53,"matchNumber":54,"datum":"Torsdag 25 juni","time":"03:00","group":"A","lag1":"Czech Republic","lag2":"Mexico"},{"id":54,"matchNumber":55,"datum":"Torsdag 25 juni","time":"22:00","group":"E","lag1":"Curacao","lag2":"Ivory Coast"},{"id":55,"matchNumber":56,"datum":"Torsdag 25 juni","time":"22:00","group":"E","lag1":"Ecuador","lag2":"Germany"},{"id":56,"matchNumber":57,"datum":"Fredag 26 juni","time":"01:00","group":"F","lag1":"Tunisia","lag2":"Netherlands"},{"id":57,"matchNumber":58,"datum":"Fredag 26 juni","time":"01:00","group":"F","lag1":"Japan","lag2":"Sweden"},{"id":58,"matchNumber":59,"datum":"Fredag 26 juni","time":"04:00","group":"D","lag1":"Turkey","lag2":"USA"},{"id":59,"matchNumber":60,"datum":"Fredag 26 juni","time":"04:00","group":"D","lag1":"Paraguay","lag2":"Australia"},{"id":60,"matchNumber":61,"datum":"Fredag 26 juni","time":"21:00","group":"I","lag1":"Norway","lag2":"France"},{"id":61,"matchNumber":62,"datum":"Fredag 26 juni","time":"21:00","group":"I","lag1":"Senegal","lag2":"Iraq"},{"id":62,"matchNumber":63,"datum":"Lördag 27 juni","time":"02:00","group":"H","lag1":"Cape Verde","lag2":"Saudi Arabia"},{"id":63,"matchNumber":64,"datum":"Lördag 27 juni","time":"02:00","group":"H","lag1":"Uruguay","lag2":"Spain"},{"id":64,"matchNumber":65,"datum":"Lördag 27 juni","time":"05:00","group":"G","lag1":"New Zealand","lag2":"Belgium"},{"id":65,"matchNumber":66,"datum":"Lördag 27 juni","time":"05:00","group":"G","lag1":"Egypt","lag2":"Iran"},{"id":66,"matchNumber":67,"datum":"Lördag 27 juni","time":"23:00","group":"L","lag1":"Panama","lag2":"England"},{"id":67,"matchNumber":68,"datum":"Lördag 27 juni","time":"23:00","group":"L","lag1":"Croatia","lag2":"Ghana"},{"id":68,"matchNumber":69,"datum":"Söndag 28 juni","time":"01:30","group":"K","lag1":"DR Congo","lag2":"Uzbekistan"},{"id":69,"matchNumber":70,"datum":"Söndag 28 juni","time":"01:30","group":"K","lag1":"Colombia","lag2":"Portugal"},{"id":70,"matchNumber":71,"datum":"Söndag 28 juni","time":"04:00","group":"J","lag1":"Algeria","lag2":"Austria"},{"id":71,"matchNumber":72,"datum":"Söndag 28 juni","time":"04:00","group":"J","lag1":"Jordan","lag2":"Argentina"}];
+    <div class="admin-login-popup" id="adminLoginPopup">
+        <div style="display:flex; gap:0.5rem;">
+            <input type="password" id="adminPassword" placeholder="Admin lösenord" style="padding:0.5rem; border-radius:0.5rem; border:1px solid #ccc;">
+            <button id="loginBtn" class="btn btn-primary">Logga in</button>
+        </div>
+    </div>
 
-function calculatePoints(playerData) {
-    let total = 0;
-    const tips = playerData.tips || {};
-    allMatches.forEach((m, idx) => {
-        const tip = tips[`match_${idx}`] || "";
-        const actual = actualResults[idx];
-        if (actual && tip.toLowerCase() === actual.toLowerCase()) total++;
-    });
-    return total;
-}
+    <!-- نافذة إدخال النتائج يدوياً -->
+    <div class="manual-result-popup" id="manualResultPopup">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="color: #1a4d3e;">✏️ تحديث النتائج يدوياً</h3>
+            <button id="closeManualPopup" class="btn btn-warning" style="padding: 0.2rem 0.8rem;">✖</button>
+        </div>
+        <div id="manualResultsList"></div>
+        <button id="saveManualResults" class="btn btn-success" style="width: 100%; margin-top: 1rem;">💾 حفظ النتائج</button>
+    </div>
 
-function getTipClass(tip, matchId) {
-    const actual = actualResults[matchId];
-    if (!actual) return 'tip-pending';
-    return tip.toLowerCase() === actual.toLowerCase() ? 'tip-correct' : 'tip-wrong';
-}
+    <div class="container">
+        <div class="admin-bar" id="adminBar">
+            <span class="btn btn-warning" style="cursor:default;">👑 Admin</span>
+            <button id="addPlayerBtn" class="btn btn-primary">➕ Lägg till spelare</button>
+            <button id="removePlayerBtn" class="btn btn-remove">🔻 Ta bort vald spelare</button>
+            <button id="lockTournamentBtn" class="btn btn-danger">🔒 Lås tävlingen</button>
+            <button id="exportPageBtn" class="btn btn-export">📦 Exportera komplett sida</button>
+            <button id="manualUpdateBtn" class="btn btn-refresh">🔄 تحديث يدوي</button>
+            <button id="logoutButton" class="btn btn-warning" style="margin-left:auto;">🚪 Logga ut</button>
+        </div>
 
-function updateUI() {
-    const selector = document.getElementById("publicPlayerSelector");
-    const players = Object.keys(allPlayers);
-    selector.innerHTML = '<option value="">-- Välj spelare --</option>' + players.map(p => `<option value="${p}" ${currentViewPlayer === p ? 'selected' : ''}>${p}</option>`).join('');
-    
-    const sidebar = document.getElementById("playersListSidebar");
-    const points = players.map(p => ({ name: p, points: calculatePoints(allPlayers[p]) })).sort((a,b) => b.points - a.points);
-    sidebar.innerHTML = points.map(p => `<div class="player-list-item ${currentViewPlayer === p.name ? 'active' : ''}" data-name="${p.name}"><span>${p.name}</span><span>${p.points} p</span></div>`).join('');
-    document.querySelectorAll("#playersListSidebar .player-list-item").forEach(item => {
-        item.onclick = () => { currentViewPlayer = item.dataset.name; updateUI(); };
-    });
-    
-    const top5 = document.getElementById("topPlayersList");
-    top5.innerHTML = points.slice(0,5).map((p,idx) => `<div class="top-player-item"><span>${idx+1}. ${p.name}</span><span>${p.points} p</span></div>`).join('');
-    
-    const totalGoals = document.getElementById("totalGoalsValue");
-    if (currentViewPlayer && allPlayers[currentViewPlayer]?.totalGoals) {
-        totalGoals.textContent = allPlayers[currentViewPlayer].totalGoals;
-        document.getElementById("selectedPlayerInfo").textContent = `${currentViewPlayer} - ${calculatePoints(allPlayers[currentViewPlayer])} p`;
-    } else {
-        totalGoals.textContent = "-";
-        document.getElementById("selectedPlayerInfo").textContent = "";
-    }
-    
-    const container = document.getElementById("allMatchesContainer");
-    const playerData = currentViewPlayer ? allPlayers[currentViewPlayer] : null;
-    let html = `<table class="match-table"><thead><tr><th>#</th><th>Datum</th><th>Tid</th><th>Grupp</th><th>Lag 1</th><th></th><th>Lag 2</th><th>Tips</th><th>Status</th></tr></thead><tbody>`;
-    allMatches.forEach(m => {
-        const tip = playerData?.tips?.[`match_${m.id}`] || "";
-        const tipClass = tip ? getTipClass(tip, m.id) : 'no-tips';
-        const status = actualResults[m.id] ? `<span class="status-played">✅ ${actualResults[m.id].toUpperCase()}</span>` : '<span class="status-upcoming">⏳ Kommande</span>';
-        html += `<tr><td>${m.matchNumber}</td><td>${m.datum}</td><td>${m.time}</td><td>${m.group}</td><td>${m.lag1}</td><td>vs</td><td>${m.lag2}</td><td class="${tipClass}">${tip ? tip.toUpperCase() : '-'}</td><td>${status}</td></tr>`;
-    });
-    html += `</tbody></table>`;
-    container.innerHTML = html;
-}
+        <div class="player-bar">
+            <span style="font-weight:bold;">👤 Välj spelare:</span>
+            <select id="publicPlayerSelector">
+                <option value="">-- Välj spelare --</option>
+            </select>
+            <span id="selectedPlayerInfo" style="font-size:0.8rem; color:#666;"></span>
+            <div class="live-indicator" style="margin-left:auto;">
+                <span class="live-dot"></span>
+                <span>Live</span>
+            </div>
+            <div id="updateStatus" class="update-status">🟢 جاهز</div>
+        </div>
 
-document.addEventListener("DOMContentLoaded", () => {
-    updateUI();
-    document.getElementById("publicPlayerSelector").onchange = (e) => { currentViewPlayer = e.target.value || null; updateUI(); };
-});
-</script>
+        <div class="import-bar" id="importBar">
+            <div class="file-input-wrapper">
+                <button class="btn btn-primary">📁 Välj Excel-fil</button>
+                <input type="file" id="multiImport" accept=".xlsx, .xls">
+            </div>
+            <span style="font-size:0.8rem; color:#666;">Välj spelare:</span>
+            <select id="importPlayerSelect" style="padding:0.3rem 0.8rem; border-radius:2rem; border:1px solid #ccc;">
+                <option value="">-- Välj spelare --</option>
+            </select>
+            <button id="importFilesBtn" class="btn btn-success">📥 Importera</button>
+            <span id="selectedFilesCount" style="font-size:0.7rem;">Ingen fil vald</span>
+        </div>
+        <div id="importStatusContainer"></div>
+
+        <div class="main-layout">
+            <div class="left-sidebar">
+                <div class="sidebar-card">
+                    <div class="sidebar-title">📋 Deltagare</div>
+                    <div id="playersListSidebar"></div>
+                </div>
+                <div class="sidebar-card">
+                    <div class="sidebar-title">🏆 Topp 5</div>
+                    <div id="topPlayersList"></div>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <div class="total-goals-section">
+                    <div class="total-goals-value" id="totalGoalsValue">-</div>
+                    <div style="font-size:0.8rem;">🎯 Totalt antal mål</div>
+                </div>
+                <div class="matches-container" id="allMatchesContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_PASSWORD = "Admin2026";
+        let isLoggedIn = false;
+        let isLocked = false;
+        let allPlayers = {};
+        let currentViewPlayer = null;
+        let actualResults = {};
+        
+        const allMatches = [];
+        const firstRoundMatches = [
+            ["Torsdag 11 juni", "21:00", "A", "Mexico", "South Africa"],
+            ["Fredag 12 juni", "04:00", "A", "South Korea", "Czech Republic"],
+            ["Fredag 12 juni", "21:00", "B", "Canada", "Bosnia and Herzegovina"],
+            ["Lördag 13 juni", "03:00", "D", "USA", "Paraguay"],
+            ["Lördag 13 juni", "21:00", "B", "Qatar", "Switzerland"],
+            ["Söndag 14 juni", "00:00", "C", "Brazil", "Morocco"],
+            ["Söndag 14 juni", "03:00", "C", "Haiti", "Scotland"],
+            ["Söndag 14 juni", "06:00", "D", "Australia", "Turkey"],
+            ["Söndag 14 juni", "19:00", "E", "Germany", "Curacao"],
+            ["Söndag 14 juni", "22:00", "F", "Netherlands", "Japan"],
+            ["Måndag 15 juni", "01:00", "E", "Ivory Coast", "Ecuador"],
+            ["Måndag 15 juni", "04:00", "F", "Sweden", "Tunisia"],
+            ["Måndag 15 juni", "18:00", "H", "Spain", "Cape Verde"],
+            ["Måndag 15 juni", "21:00", "G", "Belgium", "Egypt"],
+            ["Tisdag 16 juni", "00:00", "H", "Saudi Arabia", "Uruguay"],
+            ["Tisdag 16 juni", "03:00", "G", "Iran", "New Zealand"],
+            ["Tisdag 16 juni", "21:00", "I", "France", "Senegal"],
+            ["Onsdag 17 juni", "00:00", "I", "Iraq", "Norway"],
+            ["Onsdag 17 juni", "03:00", "J", "Argentina", "Algeria"],
+            ["Onsdag 17 juni", "06:00", "J", "Austria", "Jordan"],
+            ["Onsdag 17 juni", "19:00", "K", "Portugal", "DR Congo"],
+            ["Onsdag 17 juni", "22:00", "L", "England", "Croatia"],
+            ["Torsdag 18 juni", "01:00", "L", "Ghana", "Panama"],
+            ["Torsdag 18 juni", "04:00", "K", "Uzbekistan", "Colombia"]
+        ];
+        const secondRoundMatches = [
+            ["Torsdag 18 juni", "18:00", "A", "South Africa", "Czech Republic"],
+            ["Torsdag 18 juni", "21:00", "B", "Bosnia and Herzegovina", "Switzerland"],
+            ["Fredag 19 juni", "00:00", "B", "Canada", "Qatar"],
+            ["Fredag 19 juni", "03:00", "A", "Mexico", "South Korea"],
+            ["Fredag 19 juni", "20:00", "D", "USA", "Australia"],
+            ["Lördag 20 juni", "00:00", "C", "Scotland", "Morocco"],
+            ["Lördag 20 juni", "02:30", "C", "Brazil", "Haiti"],
+            ["Lördag 20 juni", "05:00", "D", "Turkey", "Paraguay"],
+            ["Lördag 20 juni", "19:00", "F", "Netherlands", "Sweden"],
+            ["Lördag 20 juni", "22:00", "E", "Germany", "Ivory Coast"],
+            ["Söndag 21 juni", "02:00", "E", "Ecuador", "Curacao"],
+            ["Söndag 21 juni", "06:00", "F", "Tunisia", "Japan"],
+            ["Söndag 21 juni", "18:00", "H", "Spain", "Saudi Arabia"],
+            ["Söndag 21 juni", "21:00", "G", "Belgium", "Iran"],
+            ["Måndag 22 juni", "00:00", "H", "Uruguay", "Cape Verde"],
+            ["Måndag 22 juni", "03:00", "G", "New Zealand", "Egypt"],
+            ["Måndag 22 juni", "19:00", "J", "Argentina", "Austria"],
+            ["Måndag 22 juni", "23:00", "I", "France", "Iraq"],
+            ["Tisdag 23 juni", "02:00", "I", "Norway", "Senegal"],
+            ["Tisdag 23 juni", "05:00", "J", "Jordan", "Algeria"],
+            ["Tisdag 23 juni", "19:00", "K", "Portugal", "Uzbekistan"],
+            ["Tisdag 23 juni", "22:00", "L", "England", "Ghana"],
+            ["Onsdag 24 juni", "01:00", "L", "Panama", "Croatia"],
+            ["Onsdag 24 juni", "04:00", "K", "Colombia", "DR Congo"]
+        ];
+        const thirdRoundMatches = [
+            ["Onsdag 24 juni", "21:00", "B", "Switzerland", "Canada"],
+            ["Onsdag 24 juni", "21:00", "B", "Bosnia and Herzegovina", "Qatar"],
+            ["Torsdag 25 juni", "00:00", "C", "Morocco", "Haiti"],
+            ["Torsdag 25 juni", "00:00", "C", "Scotland", "Brazil"],
+            ["Torsdag 25 juni", "03:00", "A", "South Africa", "South Korea"],
+            ["Torsdag 25 juni", "03:00", "A", "Czech Republic", "Mexico"],
+            ["Torsdag 25 juni", "22:00", "E", "Curacao", "Ivory Coast"],
+            ["Torsdag 25 juni", "22:00", "E", "Ecuador", "Germany"],
+            ["Fredag 26 juni", "01:00", "F", "Tunisia", "Netherlands"],
+            ["Fredag 26 juni", "01:00", "F", "Japan", "Sweden"],
+            ["Fredag 26 juni", "04:00", "D", "Turkey", "USA"],
+            ["Fredag 26 juni", "04:00", "D", "Paraguay", "Australia"],
+            ["Fredag 26 juni", "21:00", "I", "Norway", "France"],
+            ["Fredag 26 juni", "21:00", "I", "Senegal", "Iraq"],
+            ["Lördag 27 juni", "02:00", "H", "Cape Verde", "Saudi Arabia"],
+            ["Lördag 27 juni", "02:00", "H", "Uruguay", "Spain"],
+            ["Lördag 27 juni", "05:00", "G", "New Zealand", "Belgium"],
+            ["Lördag 27 juni", "05:00", "G", "Egypt", "Iran"],
+            ["Lördag 27 juni", "23:00", "L", "Panama", "England"],
+            ["Lördag 27 juni", "23:00", "L", "Croatia", "Ghana"],
+            ["Söndag 28 juni", "01:30", "K", "DR Congo", "Uzbekistan"],
+            ["Söndag 28 juni", "01:30", "K", "Colombia", "Portugal"],
+            ["Söndag 28 juni", "04:00", "J", "Algeria", "Austria"],
+            ["Söndag 28 juni", "04:00", "J", "Jordan", "Argentina"]
+        ];
+        
+        function addMatches(matchesArray) {
+            matchesArray.forEach((match) => {
+                allMatches.push({
+                    id: allMatches.length,
+                    matchNumber: allMatches.length + 1,
+                    datum: match[0],
+                    time: match[1],
+                    group: match[2],
+                    lag1: match[3],
+                    lag2: match[4]
+                });
+            });
+        }
+        addMatches(firstRoundMatches);
+        addMatches(secondRoundMatches);
+        addMatches(thirdRoundMatches);
+        
+        for (let i = 0; i < 72; i++) actualResults[i] = null;
+        
+        function saveData() {
+            localStorage.setItem("vm_data", JSON.stringify({
+                players: allPlayers,
+                locked: isLocked,
+                results: actualResults
+            }));
+        }
+        
+        function loadData() {
+            const saved = localStorage.getItem("vm_data");
+            if (saved) {
+                const data = JSON.parse(saved);
+                allPlayers = data.players || {};
+                isLocked = data.locked || false;
+                if (data.results) actualResults = data.results;
+            }
+            updateUI();
+        }
+        
+        function calculatePoints(playerData) {
+            let total = 0;
+            const tips = playerData.tips || {};
+            allMatches.forEach((m, idx) => {
+                const tip = tips[`match_${idx}`] || "";
+                const actual = actualResults[idx];
+                if (actual && tip.toLowerCase() === actual.toLowerCase()) total++;
+            });
+            return total;
+        }
+        
+        function getTipClass(tip, matchId) {
+            const actual = actualResults[matchId];
+            if (!actual) return 'tip-pending';
+            return tip.toLowerCase() === actual.toLowerCase() ? 'tip-correct' : 'tip-wrong';
+        }
+        
+        function updateUI() {
+            const selector = document.getElementById("publicPlayerSelector");
+            const players = Object.keys(allPlayers);
+            selector.innerHTML = '<option value="">-- Välj spelare --</option>' + players.map(p => `<option value="${p}" ${currentViewPlayer === p ? 'selected' : ''}>${p}</option>`).join('');
+            
+            const importSelect = document.getElementById("importPlayerSelect");
+            importSelect.innerHTML = '<option value="">-- Välj spelare --</option>' + players.map(p => `<option value="${p}">${p}</option>`).join('');
+            
+            const sidebar = document.getElementById("playersListSidebar");
+            const points = players.map(p => ({ name: p, points: calculatePoints(allPlayers[p]) })).sort((a,b) => b.points - a.points);
+            sidebar.innerHTML = points.map(p => `<div class="player-list-item ${currentViewPlayer === p.name ? 'active' : ''}" data-name="${p.name}"><span>${p.name}</span><span>${p.points} p</span></div>`).join('');
+            document.querySelectorAll("#playersListSidebar .player-list-item").forEach(item => {
+                item.onclick = () => { currentViewPlayer = item.dataset.name; updateUI(); };
+            });
+            
+            const top5 = document.getElementById("topPlayersList");
+            top5.innerHTML = points.slice(0,5).map((p,idx) => `<div class="top-player-item"><span>${idx+1}. ${p.name}</span><span>${p.points} p</span></div>`).join('');
+            
+            const totalGoals = document.getElementById("totalGoalsValue");
+            if (currentViewPlayer && allPlayers[currentViewPlayer]?.totalGoals) {
+                totalGoals.textContent = allPlayers[currentViewPlayer].totalGoals;
+                document.getElementById("selectedPlayerInfo").textContent = `${currentViewPlayer} - ${calculatePoints(allPlayers[currentViewPlayer])} p`;
+            } else {
+                totalGoals.textContent = "-";
+                document.getElementById("selectedPlayerInfo").textContent = "";
+            }
+            
+            const container = document.getElementById("allMatchesContainer");
+            const playerData = currentViewPlayer ? allPlayers[currentViewPlayer] : null;
+            let html = `<table class="match-table"><thead><tr><th>#</th><th>Datum</th><th>Tid</th><th>Grupp</th><th>Lag 1</th><th></th><th>Lag 2</th><th>Tips</th><th>Status</th></tr></thead><tbody>`;
+            allMatches.forEach(m => {
+                const tip = playerData?.tips?.[`match_${m.id}`] || "";
+                const tipClass = tip ? getTipClass(tip, m.id) : 'no-tips';
+                const status = actualResults[m.id] ? `<span class="status-played">✅ ${actualResults[m.id].toUpperCase()}</span>` : '<span class="status-upcoming">⏳ Kommande</span>';
+                html += `<tr><td style="text-align:center;">${m.matchNumber}</td>
+                         <td style="white-space:nowrap;">${m.datum}</td>
+                         <td style="white-space:nowrap;">${m.time}</td>
+                         <td style="text-align:center;">${m.group}</td>
+                         <td>${m.lag1}</td>
+                         <td style="text-align:center;">vs</td>
+                         <td>${m.lag2}</td>
+                         <td class="${tipClass}" style="text-align:center;">${tip ? tip.toUpperCase() : '-'}</td>
+                         <td>${status}</td>
+                         `;
+            });
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+        
+        function openManualUpdatePopup() {
+            const popup = document.getElementById("manualResultPopup");
+            const listContainer = document.getElementById("manualResultsList");
+            
+            let html = '';
+            for (let i = 0; i < allMatches.length; i++) {
+                const match = allMatches[i];
+                const currentResult = actualResults[i] || '';
+                html += `
+                    <div class="manual-result-row">
+                        <span style="flex:1;">${match.matchNumber}. ${match.lag1} vs ${match.lag2}</span>
+                        <select id="manual_result_${i}">
+                            <option value="" ${currentResult === '' ? 'selected' : ''}>- (لم تحدد بعد)</option>
+                            <option value="1" ${currentResult === '1' ? 'selected' : ''}>1 (${match.lag1})</option>
+                            <option value="X" ${currentResult === 'X' ? 'selected' : ''}>X (Oavgjort)</option>
+                            <option value="2" ${currentResult === '2' ? 'selected' : ''}>2 (${match.lag2})</option>
+                        </select>
+                    </div>
+                `;
+            }
+            listContainer.innerHTML = html;
+            popup.classList.add("active");
+        }
+        
+        function saveManualResults() {
+            let hasChanges = false;
+            for (let i = 0; i < allMatches.length; i++) {
+                const select = document.getElementById(`manual_result_${i}`);
+                if (select) {
+                    const newResult = select.value;
+                    if (actualResults[i] !== newResult) {
+                        actualResults[i] = newResult === "" ? null : newResult;
+                        hasChanges = true;
+                    }
+                }
+            }
+            if (hasChanges) {
+                saveData();
+                updateUI();
+                document.getElementById("updateStatus").innerHTML = "✅ تم التحديث!";
+                document.getElementById("updateStatus").className = "update-status success";
+                setTimeout(() => {
+                    document.getElementById("updateStatus").innerHTML = "🟢 جاهز";
+                    document.getElementById("updateStatus").className = "update-status";
+                }, 3000);
+                alert("✅ النتائج تم حفظها بنجاح!");
+            } else {
+                alert("ℹ️ لا توجد تغييرات جديدة");
+            }
+            document.getElementById("manualResultPopup").classList.remove("active");
+        }
+        
+        function manualUpdate() {
+            openManualUpdatePopup();
+        }
+        
+        function exportCompletePage() {
+            const exportData = {
+                players: allPlayers,
+                locked: isLocked,
+                results: actualResults
+            };
+            const dataStr = JSON.stringify(exportData);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `vm_tips_backup_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+            a.click();
+            alert("✅ Data exporterad som JSON-fil!");
+        }
+        
+        function login() {
+            if (document.getElementById("adminPassword").value === ADMIN_PASSWORD) {
+                isLoggedIn = true;
+                document.getElementById("adminBar").classList.add("active");
+                document.getElementById("importBar").classList.add("active");
+                document.getElementById("adminLoginPopup").style.display = "none";
+                updateUI();
+                alert("✅ Inloggad som admin!");
+            } else {
+                alert("❌ Fel lösenord!");
+            }
+        }
+        
+        function logout() {
+            isLoggedIn = false;
+            document.getElementById("adminBar").classList.remove("active");
+            document.getElementById("importBar").classList.remove("active");
+            updateUI();
+            alert("✅ Utloggad!");
+        }
+        
+        function addNewPlayer() {
+            const name = prompt("Ange spelarens namn:");
+            if (name && !allPlayers[name]) {
+                allPlayers[name] = { tips: {}, totalGoals: null };
+                saveData();
+                updateUI();
+                alert(`✅ Spelaren "${name}" har lagts till!`);
+            } else if (name) {
+                alert("❌ Finns redan!");
+            }
+        }
+        
+        function removeSelectedPlayer() {
+            if (!currentViewPlayer) {
+                alert("❌ Ingen spelare är vald! Välj en spelare från listan först.");
+                return;
+            }
+            if (confirm(`Är du säker på att du vill ta bort spelaren "${currentViewPlayer}"?`)) {
+                delete allPlayers[currentViewPlayer];
+                currentViewPlayer = null;
+                saveData();
+                updateUI();
+                alert(`✅ Spelaren har tagits bort.`);
+            }
+        }
+        
+        async function importExcelFile() {
+            const player = document.getElementById("importPlayerSelect").value;
+            const file = document.getElementById("multiImport").files[0];
+            if (!player) { alert("Välj spelare"); return; }
+            if (!file) { alert("Välj fil"); return; }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+                let tips = {}, totalGoals = null;
+                if (rows[2] && rows[2][5]) totalGoals = parseInt(rows[2][5]);
+                let startRow = -1;
+                for (let i=0; i<rows.length; i++) if (rows[i][0] === 1 || rows[i][0] === "1") { startRow = i; break; }
+                if (startRow === -1) { alert("Kunde inte hitta matchdata"); return; }
+                for (let i=startRow; i<startRow+72; i++) {
+                    const row = rows[i];
+                    if (!row) continue;
+                    const matchNum = parseInt(row[0]);
+                    if (isNaN(matchNum) || matchNum<1 || matchNum>72) continue;
+                    let tip = row[5] ? row[5].toString().toLowerCase() : "";
+                    if (tip.match(/^[1x2]$/)) tips[`match_${matchNum-1}`] = tip;
+                }
+                if (!allPlayers[player]) allPlayers[player] = { tips: {}, totalGoals: null };
+                allPlayers[player].tips = tips;
+                if (totalGoals) allPlayers[player].totalGoals = totalGoals;
+                saveData();
+                updateUI();
+                alert(`Importerat ${Object.keys(tips).length} tips för ${player}`);
+            };
+            reader.readAsArrayBuffer(file);
+            document.getElementById("multiImport").value = "";
+            document.getElementById("selectedFilesCount").textContent = "Ingen fil vald";
+        }
+        
+        document.addEventListener("DOMContentLoaded", () => {
+            loadData();
+            
+            let timer = null;
+            document.getElementById("mainHeader").onclick = () => {
+                const popup = document.getElementById("adminLoginPopup");
+                if (popup.style.display === "block") { 
+                    popup.style.display = "none"; 
+                    clearTimeout(timer); 
+                } else { 
+                    popup.style.display = "block"; 
+                    timer = setTimeout(() => popup.style.display = "none", 30000); 
+                }
+            };
+            
+            document.getElementById("loginBtn").onclick = login;
+            document.getElementById("logoutButton").onclick = logout;
+            document.getElementById("addPlayerBtn").onclick = addNewPlayer;
+            document.getElementById("removePlayerBtn").onclick = removeSelectedPlayer;
+            document.getElementById("exportPageBtn").onclick = exportCompletePage;
+            document.getElementById("manualUpdateBtn").onclick = () => {
+                manualUpdate();
+            };
+            document.getElementById("closeManualPopup").onclick = () => {
+                document.getElementById("manualResultPopup").classList.remove("active");
+            };
+            document.getElementById("saveManualResults").onclick = saveManualResults;
+            document.getElementById("lockTournamentBtn").onclick = () => { 
+                if(confirm("Lås tävlingen?")){ 
+                    isLocked = true; 
+                    saveData(); 
+                    alert("Låst!"); 
+                } 
+            };
+            document.getElementById("multiImport").onchange = (e) => {
+                const c = e.target.files.length;
+                document.getElementById("selectedFilesCount").textContent = c === 0 ? "Ingen fil vald" : (c === 1 ? "1 fil vald" : `${c} filer valda`);
+            };
+            document.getElementById("importFilesBtn").onclick = importExcelFile;
+            document.getElementById("publicPlayerSelector").onchange = (e) => { 
+                currentViewPlayer = e.target.value || null; 
+                updateUI(); 
+            };
+        });
+    </script>
 </body>
 </html>
